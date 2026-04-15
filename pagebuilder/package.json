@@ -1,0 +1,13 @@
+{
+  "name": "page-builder-studio",
+  "version": "1.0.0",
+  "description": "AI-powered landing page builder for client projects",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}

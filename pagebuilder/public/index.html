@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Builder Studio — AI Landing Pages</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, #root { height: 100%; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #0C0E16;
+    color: #E2E8F0;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0C0E16; }
+  ::-webkit-scrollbar-thumb { background: #2A2D3E; border-radius: 3px; }
+  textarea { resize: vertical; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useCallback, useEffect } = React;
+
+/* ── CONSTANTS ── */
+const ACCENT = '#6EE7B7';
+const ACCENT2 = '#34D399';
+const BG = '#0C0E16';
+const BG2 = '#10121C';
+const BG3 = '#141728';
+const CARD = '#181B2A';
+const BORDER = 'rgba(255,255,255,0.07)';
+const BORDERC = 'rgba(110,231,183,0.25)';
+
+const ALL_SECTIONS = [
+  { id:'urgency_bar',    label:'Urgency Bar',        group:'Header',     desc:'Countdown timer + promo message',
+    brief:'Sticky or full-width top bar with a live JS countdown timer (deadline 5–7 days out) and a short urgency message tied to the offer. CTA text links scroll-anchors to the buy section.' },
+  { id:'nav',            label:'Navigation',         group:'Header',     desc:'Logo, links, CTA buttons',
+    brief:'Minimal sticky navigation: logo + brand name on the left, 2–3 smooth-scroll anchor links in the center, and a CTA button on the right anchoring to the buy or opt-in section.' },
+  { id:'hero',           label:'Hero Section',       group:'Hero',       desc:'Headline, subheadline, video or image',
+    brief:'Full-viewport hero with a benefit-driven headline (max 10 words), a 1–2 sentence subheadline expanding on the promise, a primary CTA button, and a trust element below the button (star rating, customer count, or press logo row).' },
+  { id:'optin_form',     label:'Opt-in Form',        group:'Hero',       desc:'Email capture with CTA button',
+    brief:'Email capture section with a compelling lead-magnet headline, a 2-field form (first name + email), a short privacy reassurance line ("No spam, ever — unsubscribe anytime"), and a high-contrast CTA button.' },
+  { id:'buy_box',        label:'Buy Box',            group:'Hero',       desc:'Price, inputs, guarantee, CTA',
+    brief:'Order or enrollment section with the offer name, strikethrough original price, current price (large), a value-stack bullet list (4–6 points of what they get), a guarantee callout, and a prominent CTA button. Add urgency copy if appropriate.' },
+  { id:'trust_bar',      label:'Trust Indicators',   group:'Hero',       desc:'Secure, guarantee, access icons',
+    brief:'Horizontal icon bar with 4–5 trust signals using simple SVG or unicode icons — e.g. "Secure Checkout", "30-Day Guarantee", "Instant Access", "Cancel Anytime", "Award-Winning Support". Keep it compact and reassuring.' },
+  { id:'stats_bar',      label:'Stats Bar',          group:'Proof',      desc:'Key numbers — students, revenue, ratings',
+    brief:'Contrasting-background strip with 3–4 bold social proof statistics — each a large number and short label (e.g. "2,400+ Students", "$1.2M+ Generated for Clients", "4.9★ Average Rating", "7 Days to First Result"). Make numbers specific and credible.' },
+  { id:'testimonials',   label:'Testimonials',       group:'Proof',      desc:'Star-rated quote cards with avatars',
+    brief:'Grid of 3 testimonial cards. Each card: 5-star row, a 2–3 sentence quote citing a specific measurable result, a realistic full name, role + company, and an avatar placeholder (initials in a colored circle). Results must be concrete, not vague.' },
+  { id:'case_study',     label:'Case Studies',       group:'Proof',      desc:'Before/after metrics + progress bars',
+    brief:'1–2 detailed case studies, each with: client name + role, their before-state (in their words), the specific approach used, and clear after-results with numbers (e.g. "$0 → $14,000 MRR in 6 weeks"). Include a pull-quote and a before/after two-column metric grid.' },
+  { id:'pain_points',    label:'Pain Points',        group:'Content',    desc:'Problem list with ✗ icons',
+    brief:'Problem-agitation section with a section headline ("Sound familiar?"), 5–7 pain-point one-liners each prefixed with a red ✗ icon — specific, emotional, niche-accurate. Close with a 1-sentence bridge toward the solution.' },
+  { id:'transformation', label:'Transformation',     group:'Content',    desc:'Before / After two-column',
+    brief:'Two-column Before vs. After grid. Left column (Before): 4–6 bullets describing the old frustrating state. Right column (After): matching 4–6 bullets describing the transformed state. Use contrasting icon colors (red ✗ vs. green ✓). Add a section headline that frames the shift.' },
+  { id:'how_it_works',   label:'How It Works',       group:'Content',    desc:'Numbered steps / process',
+    brief:'Numbered step section with 3–5 steps explaining the method or process. Each step: large bold step number, short title, and a 2–3 sentence explanation of what happens and why it matters. Can include a simple horizontal or vertical visual timeline.' },
+  { id:'curriculum',     label:'Curriculum / Days',  group:'Content',    desc:'Day-by-day timeline breakdown',
+    brief:'Module-by-module or day-by-day breakdown of what happens inside the program. 5–10 items shown as a timeline or styled table. Each item: label (Day 1 / Module 2), bold title, and a 1–2 sentence description of the outcome or deliverable.' },
+  { id:'framework',      label:'Framework Pillars',  group:'Content',    desc:'2–3 core method pillars',
+    brief:'2–3 core pillars or principles of the method, each with a memorable name, icon or large number, and a 3–5 sentence description of what this pillar is and why it is essential. Layout as a horizontal card row or large icon grid.' },
+  { id:'features_grid',  label:'Features Grid',      group:'Offer',      desc:"What's inside the product",
+    brief:'Grid of 4–8 feature cards showing what is included. Each card: a relevant icon, a bold feature name, and a 2-sentence description explaining what it does and the specific benefit it delivers. Avoid generic filler — every feature should address a real need.' },
+  { id:'bonus_list',     label:'Bonus List',         group:'Offer',      desc:'Numbered bonuses with values',
+    brief:'Numbered list of 3–5 bonuses. Each: bold bonus name, a 1-sentence description of what it is and why it is valuable, and a dollar value callout ("$297 value"). End with a total value tally and a "You get everything for just [price]" line.' },
+  { id:'offer_summary',  label:'Offer Summary',      group:'Offer',      desc:'Full value stack + what you get',
+    brief:'Complete value-stack section listing everything in the offer with icons and individual values, summing to a total value, then contrasting with the actual price — e.g. "Total value: $4,282 — Yours today for just $197." Make it feel like an obvious deal.' },
+  { id:'pricing_card',   label:'Pricing Card',       group:'Offer',      desc:'Price, strikethrough, includes list',
+    brief:'One clean pricing card (or 2-card layout for tiers). Shows: offer name, original strikethrough price, current bold price, a list of 5–8 included items with checkmarks, a guarantee badge, and the primary CTA button. Add a "Most Popular" badge if using tiers.' },
+  { id:'about_founder',  label:'About / Founder',    group:'Authority',  desc:'Story, photo, credentials',
+    brief:'Two-column layout: a stylized avatar placeholder or initials circle on the left, and on the right: a credibility-first opening line, 2-paragraph bio, bullet list of 3–5 specific achievements or credentials with numbers, and a first-person "why I built this" closing statement.' },
+  { id:'credibility',    label:'Credibility List',   group:'Authority',  desc:'Achievements, media, results',
+    brief:'Authority section showing media features, publications, or achievement badges. Use an "As seen in" logo strip (styled placeholder boxes with publication names) OR a grid of 4–6 credential cards each with an icon, a headline stat or title, and a one-line description.' },
+  { id:'mid_cta',        label:'Mid-Page CTA',       group:'Conversion', desc:'Repeated buy/optin section',
+    brief:'Mid-page re-engagement CTA for scrollers who are warmed up. A short punchy 2-line headline, one sentence of urgency or scarcity, and the primary CTA button. Visually distinct from the hero — use a contrasting background strip. No clutter.' },
+  { id:'final_cta',      label:'Final CTA',          group:'Conversion', desc:'Closing argument + form',
+    brief:'Closing CTA section at the bottom of the page. Include: a strong closing headline that calls out the reader directly, 2–3 sentence final pitch, a quick bullet recap of what they get, price display, CTA button, and a 1-line urgency statement ("Doors close [day] at midnight").' },
+  { id:'guarantee',      label:'Guarantee Section',  group:'Conversion', desc:'Money-back guarantee block',
+    brief:'Full-width guarantee section with a large shield or medal icon, a guarantee name (e.g. "30-Day No-Questions-Asked Money-Back Guarantee"), 2–3 paragraphs explaining the terms in plain English, and a confidence-building sign-off ("If you do the work and don\'t see results, I insist you ask for a refund").' },
+  { id:'faq',            label:'FAQ Accordion',      group:'Bottom',     desc:'Expandable Q&A section',
+    brief:'Expandable accordion with 6–8 Q&As covering: price and payment plans, the guarantee and refund policy, time commitment per week, skill or experience level required, how long access lasts, what support is available, and realistic results expectations. Use a <details>/<summary> HTML pattern with smooth CSS animation.' },
+  { id:'footer',         label:'Footer',             group:'Bottom',     desc:'Logo, links, legal disclaimer',
+    brief:'Clean footer with logo and 1-line brand tagline, copyright line with current year, 3 legal links (Privacy Policy, Terms of Use, Earnings Disclaimer), and optional social media icon links. If the offer involves income claims, include a short FTC-compliant earnings disclaimer.' },
+];
+
+const PAGE_TYPES = [
+  { id:'sales_page',   label:'Sales Page',        icon:'💰', recommended:['urgency_bar','nav','hero','buy_box','stats_bar','pain_points','features_grid','bonus_list','testimonials','about_founder','pricing_card','faq','footer'] },
+  { id:'lead_gen',     label:'Lead Gen / Opt-in', icon:'📧', recommended:['urgency_bar','nav','hero','optin_form','trust_bar','stats_bar','pain_points','transformation','testimonials','faq','footer'] },
+  { id:'challenge',    label:'Challenge Page',    icon:'⚡', recommended:['urgency_bar','nav','hero','optin_form','stats_bar','pain_points','curriculum','bonus_list','testimonials','about_founder','faq','footer'] },
+  { id:'course',       label:'Course Page',       icon:'🎓', recommended:['nav','hero','stats_bar','pain_points','transformation','curriculum','features_grid','testimonials','pricing_card','about_founder','guarantee','faq','footer'] },
+  { id:'workshop',     label:'Workshop / Event',  icon:'🎯', recommended:['urgency_bar','nav','hero','optin_form','trust_bar','how_it_works','about_founder','testimonials','faq','footer'] },
+  { id:'custom',       label:'Custom / Manual',   icon:'✏️', recommended:[] },
+];
+
+const THEMES = [
+  { id:'dark_teal',    label:'Dark + Teal',       preview:['#0C0E16','#00D4C8'], desc:'Dark navy with electric teal' },
+  { id:'dark_gold',    label:'Dark + Gold',       preview:['#141414','#D4A017'], desc:'Charcoal black with warm gold' },
+  { id:'dark_blue',    label:'Dark + Blue',       preview:['#0C0E16','#4F8EF7'], desc:'Deep dark with electric blue' },
+  { id:'light_teal',   label:'Light + Teal',      preview:['#FAF8F4','#1B7A6E'], desc:'Warm cream with forest teal' },
+  { id:'dark_lime',    label:'Dark + Lime',       preview:['#141414','#C8F135'], desc:'Black with electric lime green' },
+  { id:'dark_orange',  label:'Dark + Orange',     preview:['#050D1F','#FF6B1A'], desc:'Navy with bold orange' },
+  { id:'dark_purple',  label:'Dark + Purple',     preview:['#0D0A1A','#A855F7'], desc:'Dark with vibrant purple' },
+  { id:'light_navy',   label:'Light + Navy',      preview:['#F0F4FF','#1E3A8A'], desc:'Clean white with deep navy' },
+];
+
+const TONES = ['Bold & Direct','Conversational & Friendly','Premium & Sophisticated','Energetic & Urgent','Inspirational & Motivational','Professional & Authoritative'];
+
+/* ── STEPPER ── */
+const steps = ['Brief','Sections','Theme','Generate','Preview'];
+
+function StepBar({ current }) {
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:0, padding:'0 4px' }}>
+      {steps.map((s, i) => {
+        const done = i < current;
+        const active = i === current;
+        return (
+          <React.Fragment key={s}>
+            <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+              <div style={{
+                width:32, height:32, borderRadius:'50%',
+                background: done ? ACCENT2 : active ? ACCENT : '#1E2235',
+                border: `2px solid ${done||active ? ACCENT : BORDER}`,
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:12, fontWeight:700,
+                color: done||active ? '#0C0E16' : '#4A5070',
+                transition:'all 0.3s',
+                fontFamily:'Syne, sans-serif',
+              }}>
+                {done ? '✓' : i+1}
+              </div>
+              <span style={{ fontSize:10, fontWeight:600, letterSpacing:'0.06em', textTransform:'uppercase', color: active ? ACCENT : done ? ACCENT2 : '#4A5070', whiteSpace:'nowrap' }}>{s}</span>
+            </div>
+            {i < steps.length-1 && (
+              <div style={{ flex:1, height:2, background: done ? ACCENT2 : BORDER, margin:'0 4px', marginBottom:18, transition:'background 0.3s', minWidth:24 }} />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── INPUT ── */
+function Field({ label, hint, children, required }) {
+  return (
+    <div style={{ marginBottom:20 }}>
+      <label style={{ display:'block', fontSize:12, fontWeight:700, letterSpacing:'0.07em', textTransform:'uppercase', color:'#8A93B8', marginBottom:6 }}>
+        {label}{required && <span style={{color:ACCENT,marginLeft:3}}>*</span>}
+      </label>
+      {hint && <p style={{ fontSize:12, color:'#4A5070', marginBottom:8, lineHeight:1.5 }}>{hint}</p>}
+      {children}
+    </div>
+  );
+}
+
+const inputStyle = {
+  width:'100%', background:'#0F1220', border:`1.5px solid ${BORDER}`,
+  borderRadius:8, padding:'11px 14px', color:'#E2E8F0', fontSize:14,
+  fontFamily:'DM Sans, sans-serif', outline:'none', transition:'border-color 0.2s',
+};
+const taStyle = { ...inputStyle, minHeight:90, lineHeight:1.65 };
+
+function TextInput({ value, onChange, placeholder, onFocus, onBlur, style }) {
+  return <input style={{ ...inputStyle, ...(style||{}) }} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} onFocus={onFocus} onBlur={onBlur} />;
+}
+function TextArea({ value, onChange, placeholder, rows }) {
+  return <textarea style={{ ...taStyle, minHeight: rows ? rows*22 : 90 }} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} />;
+}
+
+/* ── SECTION TOGGLE CHIP ── */
+function SectionChip({ section, selected, onClick }) {
+  return (
+    <div onClick={onClick} style={{
+      background: selected ? 'rgba(110,231,183,0.1)' : CARD,
+      border: `1.5px solid ${selected ? BORDERC : BORDER}`,
+      borderRadius:8, padding:'10px 14px', cursor:'pointer',
+      transition:'all 0.18s', userSelect:'none',
+      display:'flex', gap:10, alignItems:'flex-start',
+    }}>
+      <div style={{
+        width:18, height:18, borderRadius:4, flexShrink:0, marginTop:1,
+        background: selected ? ACCENT : 'transparent',
+        border: `2px solid ${selected ? ACCENT : '#2A2D40'}`,
+        display:'flex', alignItems:'center', justifyContent:'center',
+        fontSize:10, color:'#0C0E16', fontWeight:800, transition:'all 0.18s',
+      }}>{selected ? '✓' : ''}</div>
+      <div>
+        <div style={{ fontSize:13, fontWeight:600, color: selected ? '#E2E8F0' : '#8A93B8', marginBottom:2 }}>{section.label}</div>
+        <div style={{ fontSize:11, color:'#4A5070', lineHeight:1.4 }}>{section.desc}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ── THEME CARD ── */
+function ThemeCard({ theme, selected, onClick }) {
+  return (
+    <div onClick={onClick} style={{
+      background: selected ? 'rgba(110,231,183,0.07)' : CARD,
+      border: `1.5px solid ${selected ? BORDERC : BORDER}`,
+      borderRadius:10, padding:'14px 16px', cursor:'pointer',
+      transition:'all 0.18s', userSelect:'none',
+    }}>
+      <div style={{ display:'flex', gap:8, marginBottom:10, alignItems:'center' }}>
+        <div style={{ display:'flex', gap:4 }}>
+          {theme.preview.map((c,i) => (
+            <div key={i} style={{ width:20, height:20, borderRadius:4, background:c, border:`1px solid rgba(255,255,255,0.1)` }} />
+          ))}
+        </div>
+        {selected && <div style={{ marginLeft:'auto', width:18, height:18, borderRadius:'50%', background:ACCENT, display:'flex', alignItems:'center', justifyContent:'center', fontSize:10, color:'#0C0E16', fontWeight:900 }}>✓</div>}
+      </div>
+      <div style={{ fontSize:13, fontWeight:700, color: selected ? '#E2E8F0' : '#8A93B8', marginBottom:2 }}>{theme.label}</div>
+      <div style={{ fontSize:11, color:'#4A5070' }}>{theme.desc}</div>
+    </div>
+  );
+}
+
+/* ── MAIN APP ── */
+function App() {
+  const [step, setStep] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const [generatedHTML, setGeneratedHTML] = useState('');
+  const [genError, setGenError] = useState('');
+  const [genLog, setGenLog] = useState('');
+
+  // Brief state
+  const [brief, setBrief] = useState({
+    brandName: '', tagline: '', pageType: 'sales_page',
+    price: '', priceWas: '', offerType: 'paid',
+    targetCustomer: '', corePromise: '', painPoints: '',
+    features: '', bonuses: '', founderName: '', founderBio: '',
+    tone: 'Bold & Direct', extraNotes: '', pastedDoc: '',
+  });
+
+  // Sections state
+  const [selectedSections, setSelectedSections] = useState([]);
+  const [sectionsLocked, setSectionsLocked] = useState(false);
+
+  // Theme state
+  const [selectedTheme, setSelectedTheme] = useState('dark_teal');
+  const [customAccent, setCustomAccent] = useState('');
+
+  const iframeRef = useRef(null);
+
+  // Auto-set recommended sections when page type changes
+  useEffect(() => {
+    if (!sectionsLocked) {
+      const pt = PAGE_TYPES.find(p => p.id === brief.pageType);
+      if (pt) setSelectedSections(pt.recommended);
+    }
+  }, [brief.pageType]);
+
+  function toggleSection(id) {
+    setSelectedSections(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+    setSectionsLocked(true);
+  }
+
+  function buildSystemPrompt() {
+    return `You are a world-class direct-response landing page designer and copywriter. You produce complete, production-quality standalone HTML pages that convert.
+
+NON-NEGOTIABLE OUTPUT RULES:
+- Output ONLY raw HTML. No markdown, no code fences, no prose before or after.
+- Start the response immediately with <!DOCTYPE html>.
+- The HTML must be a single self-contained file: <style> in <head>, <script> at the bottom of <body>. No external CSS or JS files other than Google Fonts.
+
+COPY STANDARDS:
+- Every headline, subheadline, bullet, testimonial, and FAQ must be written in full — never "lorem ipsum", never "[placeholder]", never "Your headline here".
+- Copy is specific to the niche and target customer in the brief. Use concrete nouns, numbers, and outcomes.
+- Testimonials include a realistic full name, role + company, and a specific measurable result.
+- FAQs address real objections: price, time commitment, guarantee, skill level, support.
+
+DESIGN STANDARDS:
+- Pick a distinctive Google Fonts pairing (display + body). Avoid Inter, Roboto, Arial, and Space Grotesk.
+- Use CSS custom properties for all colors on :root.
+- Mobile-first responsive (single column on small screens, min-width breakpoints for desktop).
+- Subtle hero entrance animation: staggered fadeUp on load using CSS @keyframes.
+- Hover states on every interactive element (buttons, links, cards, accordion items).
+- Generous whitespace, clear visual hierarchy, premium feel.
+- If an urgency bar section is included, include a working JS countdown timer.`;
+  }
+
+  function buildUserPrompt() {
+    const themeObj = THEMES.find(t => t.id === selectedTheme);
+    const themeDesc = themeObj ? themeObj.desc : selectedTheme;
+
+    const sectionSpecs = selectedSections.map((id, i) => {
+      const s = ALL_SECTIONS.find(x => x.id === id);
+      return s ? `${i + 1}. ${s.label}\n   ${s.brief}` : `${i + 1}. ${id}`;
+    }).join('\n');
+
+    return `CLIENT BRIEF:
+- Brand Name: ${brief.brandName || 'Brand'}
+- Tagline: ${brief.tagline || 'N/A'}
+- Page Type: ${brief.pageType}
+- Price: ${brief.price || 'Free'}
+- Original Price (strikethrough): ${brief.priceWas || 'N/A'}
+- Offer Type: ${brief.offerType}
+- Target Customer: ${brief.targetCustomer || 'entrepreneurs and business owners'}
+- Core Promise: ${brief.corePromise || 'transform their results'}
+- Pain Points: ${brief.painPoints || 'struggling with inconsistent results'}
+- Features/Modules: ${brief.features || 'comprehensive training system'}
+- Bonuses: ${brief.bonuses || 'exclusive bonus resources'}
+- Founder Name: ${brief.founderName || 'the founder'}
+- Founder Bio: ${brief.founderBio || 'industry expert with proven results'}
+- Tone: ${brief.tone}
+- Extra Notes: ${brief.extraNotes || 'none'}
+- Pasted Document Content: ${brief.pastedDoc || 'none'}
+
+SECTIONS TO GENERATE (in this exact order):
+${sectionSpecs}
+
+DESIGN:
+- Theme: ${themeDesc}${customAccent ? ` with accent color ${customAccent}` : ''}
+- Tone: ${brief.tone}
+
+OUTPUT: Complete HTML file only. Start with <!DOCTYPE html> immediately.`;
+  }
+
+  async function generatePage() {
+    if (!brief.brandName || !brief.corePromise) {
+      setGenError('Please fill in at least Brand Name and Core Promise before generating.');
+      return;
+    }
+    setGenerating(true);
+    setGenError('');
+    setGenLog('Sending brief to Claude...');
+    setGeneratedHTML('');
+
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 16000,
+          temperature: 0.7,
+          system: buildSystemPrompt(),
+          messages: [{ role: 'user', content: buildUserPrompt() }],
+          stream: true,
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        let msg;
+        try { msg = JSON.parse(errText).error?.message; } catch {}
+        throw new Error(msg || `API error ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let html = '';
+      let lastUpdate = 0;
+      let switchedToPreview = false;
+
+      setGenLog('Streaming response...');
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // keep incomplete line
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const payload = line.slice(6).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const evt = JSON.parse(payload);
+            if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+              html += evt.delta.text;
+              // Switch to preview step as soon as we have opening HTML
+              if (!switchedToPreview && html.includes('<html')) {
+                switchedToPreview = true;
+                setStep(4);
+              }
+              // Throttle iframe updates to every 150ms
+              const now = Date.now();
+              if (now - lastUpdate > 150) {
+                setGeneratedHTML(html);
+                lastUpdate = now;
+              }
+            }
+          } catch {}
+        }
+      }
+
+      // Final cleanup — strip any accidental markdown fences
+      const clean = html
+        .replace(/^```html\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```\s*$/i, '')
+        .trim();
+
+      if (!clean.includes('<!DOCTYPE') && !clean.includes('<html')) {
+        throw new Error('Response did not contain valid HTML. Try regenerating.');
+      }
+
+      setGeneratedHTML(clean);
+      setGenLog('');
+      setStep(4);
+    } catch (e) {
+      setGenError(e.message || 'Something went wrong. Please try again.');
+      setGenLog('');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function downloadHTML() {
+    const blob = new Blob([generatedHTML], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${brief.brandName.replace(/\s+/g,'-').toLowerCase() || 'page'}-landing-page.html`;
+    a.click();
+  }
+
+  function regenerate() {
+    setStep(3);
+    setGeneratedHTML('');
+  }
+
+  // ── STEP RENDERS ──
+
+  function renderStep0() {
+    const groups = ['Header & Nav', 'Core Offer', 'Target & Promise', 'Content Details', 'Founder', 'Tone & Notes'];
+    return (
+      <div>
+        <h2 style={sh2}>Client Brief</h2>
+        <p style={sleadStyle}>Fill in what you know. The more detail, the sharper the copy. Paste a document in the last field if you have one.</p>
+
+        <div style={grid2}>
+          <Field label="Brand / Company Name" required>
+            <TextInput value={brief.brandName} onChange={v=>setBrief(b=>({...b,brandName:v}))} placeholder="e.g. CloseIQ, FunnelsFlex, Clarity & Clients" />
+          </Field>
+          <Field label="Tagline (optional)">
+            <TextInput value={brief.tagline} onChange={v=>setBrief(b=>({...b,tagline:v}))} placeholder="e.g. Close More. Earn More. Live More." />
+          </Field>
+        </div>
+
+        <div style={grid2}>
+          <Field label="Page Type" required>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+              {PAGE_TYPES.map(pt => (
+                <div key={pt.id} onClick={()=>{ setBrief(b=>({...b,pageType:pt.id})); setSectionsLocked(false); }} style={{
+                  background: brief.pageType===pt.id ? 'rgba(110,231,183,0.1)' : CARD,
+                  border: `1.5px solid ${brief.pageType===pt.id ? BORDERC : BORDER}`,
+                  borderRadius:8, padding:'10px 12px', cursor:'pointer',
+                  display:'flex', alignItems:'center', gap:8,
+                  transition:'all 0.18s',
+                }}>
+                  <span style={{fontSize:16}}>{pt.icon}</span>
+                  <span style={{ fontSize:12, fontWeight:600, color: brief.pageType===pt.id ? '#E2E8F0' : '#8A93B8' }}>{pt.label}</span>
+                </div>
+              ))}
+            </div>
+          </Field>
+          <Field label="Offer Type & Price" required>
+            <div style={{ display:'flex', gap:8, marginBottom:8 }}>
+              {['free','paid','trial'].map(t => (
+                <div key={t} onClick={()=>setBrief(b=>({...b,offerType:t}))} style={{
+                  flex:1, textAlign:'center', padding:'8px', borderRadius:7, cursor:'pointer',
+                  background: brief.offerType===t ? 'rgba(110,231,183,0.1)' : CARD,
+                  border: `1.5px solid ${brief.offerType===t ? BORDERC : BORDER}`,
+                  fontSize:12, fontWeight:700, color: brief.offerType===t ? ACCENT : '#4A5070',
+                  textTransform:'uppercase', letterSpacing:'0.08em',
+                }}>
+                  {t.charAt(0).toUpperCase()+t.slice(1)}
+                </div>
+              ))}
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+              <TextInput value={brief.price} onChange={v=>setBrief(b=>({...b,price:v}))} placeholder="Price e.g. $47" />
+              <TextInput value={brief.priceWas} onChange={v=>setBrief(b=>({...b,priceWas:v}))} placeholder="Was e.g. $297" />
+            </div>
+          </Field>
+        </div>
+
+        <Field label="Target Customer" required hint="Who is this for? Be specific — industry, role, struggle, experience level.">
+          <TextArea value={brief.targetCustomer} onChange={v=>setBrief(b=>({...b,targetCustomer:v}))} placeholder="e.g. Life and business coaches with inconsistent income who are tired of chasing clients and want a repeatable system to attract and convert leads." rows={3} />
+        </Field>
+
+        <Field label="Core Promise" required hint="What is the single biggest transformation or result this product delivers?">
+          <TextArea value={brief.corePromise} onChange={v=>setBrief(b=>({...b,corePromise:v}))} placeholder="e.g. A 9-week done-with-you program that takes coaches from unpredictable income to a full client roster using the Client A.T.M. Method." rows={3} />
+        </Field>
+
+        <Field label="Pain Points" hint="What problems, frustrations, or fears does your customer face? List them.">
+          <TextArea value={brief.painPoints} onChange={v=>setBrief(b=>({...b,painPoints:v}))} placeholder="e.g. - No consistent lead flow&#10;- Spends hours on social media with no results&#10;- Takes on bad-fit clients just to pay bills&#10;- Doesn't know how to price their services" rows={4} />
+        </Field>
+
+        <Field label="Features / Modules" hint="What's inside the product? List modules, lessons, or deliverables.">
+          <TextArea value={brief.features} onChange={v=>setBrief(b=>({...b,features:v}))} placeholder="e.g. - Module 1: Ideal Client Clarity&#10;- Module 2: Magnetic Messaging&#10;- Module 3: The ATM Funnel Blueprint&#10;- Module 4: Sales Conversations That Close" rows={4} />
+        </Field>
+
+        <Field label="Bonuses" hint="List any bonuses with names and ideally values.">
+          <TextArea value={brief.bonuses} onChange={v=>setBrief(b=>({...b,bonuses:v}))} placeholder="e.g. - Bonus 1: Done-For-You Email Sequences ($197 value)&#10;- Bonus 2: Private Coaching Community ($97/mo value)&#10;- Bonus 3: 1-on-1 Strategy Call ($297 value)" rows={3} />
+        </Field>
+
+        <div style={grid2}>
+          <Field label="Founder / Host Name">
+            <TextInput value={brief.founderName} onChange={v=>setBrief(b=>({...b,founderName:v}))} placeholder="e.g. Jamaul Thompson" />
+          </Field>
+          <Field label="Founder Credentials / Short Bio">
+            <TextInput value={brief.founderBio} onChange={v=>setBrief(b=>({...b,founderBio:v}))} placeholder="e.g. 10-year veteran coach, helped 200+ clients" />
+          </Field>
+        </div>
+
+        <Field label="Tone & Voice">
+          <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+            {TONES.map(t => (
+              <div key={t} onClick={()=>setBrief(b=>({...b,tone:t}))} style={{
+                padding:'7px 14px', borderRadius:100, cursor:'pointer', fontSize:12, fontWeight:600,
+                background: brief.tone===t ? ACCENT : CARD,
+                color: brief.tone===t ? '#0C0E16' : '#8A93B8',
+                border: `1.5px solid ${brief.tone===t ? ACCENT : BORDER}`,
+                transition:'all 0.18s',
+              }}>
+                {t}
+              </div>
+            ))}
+          </div>
+        </Field>
+
+        <Field label="Extra Notes" hint="Anything else — specific phrases to use, things to avoid, competitor context, etc.">
+          <TextArea value={brief.extraNotes} onChange={v=>setBrief(b=>({...b,extraNotes:v}))} placeholder="e.g. Avoid the word 'webinar', use 'workshop' instead. Don't use pushy sales language. Brand colors are navy #0A1628 and gold #B8975A." rows={3} />
+        </Field>
+
+        <Field label="Paste Document / Additional Content" hint="If you have a briefing doc, existing copy, or research — paste it here.">
+          <TextArea value={brief.pastedDoc} onChange={v=>setBrief(b=>({...b,pastedDoc:v}))} placeholder="Paste any existing copy, briefing docs, research, or notes here..." rows={5} />
+        </Field>
+      </div>
+    );
+  }
+
+  function renderStep1() {
+    const groups = [...new Set(ALL_SECTIONS.map(s => s.group))];
+    return (
+      <div>
+        <h2 style={sh2}>Choose Sections</h2>
+        <p style={sleadStyle}>Sections are pre-selected based on your page type. Toggle any on or off.</p>
+        <div style={{ background:'rgba(110,231,183,0.06)', border:`1px solid ${BORDERC}`, borderRadius:8, padding:'10px 14px', marginBottom:24, fontSize:12, color:ACCENT, fontWeight:600 }}>
+          ✓ {selectedSections.length} sections selected based on <strong>{PAGE_TYPES.find(p=>p.id===brief.pageType)?.label}</strong>
+        </div>
+        {groups.map(group => (
+          <div key={group} style={{ marginBottom:28 }}>
+            <div style={{ fontSize:10, fontWeight:800, letterSpacing:'0.2em', textTransform:'uppercase', color:'#4A5070', marginBottom:10, borderBottom:`1px solid ${BORDER}`, paddingBottom:6 }}>{group}</div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+              {ALL_SECTIONS.filter(s=>s.group===group).map(s => (
+                <SectionChip key={s.id} section={s} selected={selectedSections.includes(s.id)} onClick={()=>toggleSection(s.id)} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  function renderStep2() {
+    return (
+      <div>
+        <h2 style={sh2}>Choose Theme</h2>
+        <p style={sleadStyle}>Pick a color theme. You can also specify a custom accent color.</p>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:24 }}>
+          {THEMES.map(t => (
+            <ThemeCard key={t.id} theme={t} selected={selectedTheme===t.id} onClick={()=>setSelectedTheme(t.id)} />
+          ))}
+        </div>
+        <Field label="Custom Accent Color (optional)" hint="Override the accent color with a specific hex code.">
+          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+            <TextInput value={customAccent} onChange={setCustomAccent} placeholder="e.g. #B8975A or 'deep coral'" style={{ flex:1 }} />
+            {customAccent && customAccent.startsWith('#') && (
+              <div style={{ width:36, height:36, borderRadius:7, background:customAccent, border:`2px solid ${BORDER}`, flexShrink:0 }} />
+            )}
+          </div>
+        </Field>
+      </div>
+    );
+  }
+
+  function renderStep3() {
+    return (
+      <div style={{ textAlign:'center', padding:'40px 0' }}>
+        <h2 style={{ ...sh2, marginBottom:12 }}>Ready to Generate</h2>
+        <p style={{ ...sleadStyle, marginBottom:32 }}>Claude will write all the copy and build the full HTML page based on your brief.</p>
+
+        <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:12, padding:24, marginBottom:28, textAlign:'left', maxWidth:520, margin:'0 auto 28px' }}>
+          <div style={{ fontSize:11, fontWeight:700, letterSpacing:'0.14em', textTransform:'uppercase', color:'#4A5070', marginBottom:14 }}>Summary</div>
+          <div style={summaryRow}><span style={summaryKey}>Brand</span><span style={summaryVal}>{brief.brandName || '—'}</span></div>
+          <div style={summaryRow}><span style={summaryKey}>Page Type</span><span style={summaryVal}>{PAGE_TYPES.find(p=>p.id===brief.pageType)?.label}</span></div>
+          <div style={summaryRow}><span style={summaryKey}>Price</span><span style={summaryVal}>{brief.price || 'Free'}{brief.priceWas ? ` (was ${brief.priceWas})` : ''}</span></div>
+          <div style={summaryRow}><span style={summaryKey}>Sections</span><span style={summaryVal}>{selectedSections.length} selected</span></div>
+          <div style={summaryRow}><span style={summaryKey}>Theme</span><span style={summaryVal}>{THEMES.find(t=>t.id===selectedTheme)?.label}{customAccent ? ` + ${customAccent}` : ''}</span></div>
+          <div style={summaryRow}><span style={summaryKey}>Tone</span><span style={summaryVal}>{brief.tone}</span></div>
+        </div>
+
+        {genError && (
+          <div style={{ background:'rgba(224,53,53,0.1)', border:'1px solid rgba(224,53,53,0.3)', borderRadius:8, padding:'12px 16px', color:'#FF8080', fontSize:13, marginBottom:16, maxWidth:520, margin:'0 auto 16px', textAlign:'left' }}>
+            ⚠️ {genError}
+          </div>
+        )}
+
+        {generating ? (
+          <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:16 }}>
+            <div style={{ display:'flex', gap:6 }}>
+              {[0,1,2].map(i => (
+                <div key={i} style={{
+                  width:10, height:10, borderRadius:'50%', background:ACCENT,
+                  animation:`bounce 1.2s ${i*0.2}s ease infinite`,
+                }} />
+              ))}
+            </div>
+            <p style={{ fontSize:13, color:'#8A93B8' }}>{genLog || 'Generating your page...'}</p>
+            <p style={{ fontSize:11, color:'#4A5070' }}>Preview will appear as it streams in</p>
+            <style>{`@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}`}</style>
+          </div>
+        ) : (
+          <button onClick={generatePage} style={{
+            background:ACCENT, color:'#0C0E16',
+            fontFamily:'Syne, sans-serif', fontWeight:800, fontSize:16, letterSpacing:'0.04em',
+            padding:'16px 48px', borderRadius:100, border:'none', cursor:'pointer',
+            boxShadow:`0 4px 28px rgba(110,231,183,0.35)`,
+            transition:'all 0.2s',
+          }}>
+            ✨ Generate My Page
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  function renderStep4() {
+    return (
+      <div>
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16, flexWrap:'wrap', gap:10 }}>
+          <div>
+            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <h2 style={{ ...sh2, margin:0, textAlign:'left' }}>Preview</h2>
+              {generating && (
+                <div style={{ display:'flex', alignItems:'center', gap:6, background:'rgba(110,231,183,0.1)', border:`1px solid ${BORDERC}`, borderRadius:100, padding:'3px 10px' }}>
+                  <div style={{ width:7, height:7, borderRadius:'50%', background:ACCENT, animation:'pulse 1s ease infinite' }} />
+                  <span style={{ fontSize:11, fontWeight:700, color:ACCENT, letterSpacing:'0.05em' }}>Streaming</span>
+                  <style>{`@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}`}</style>
+                </div>
+              )}
+            </div>
+            <p style={{ fontSize:12, color:'#4A5070', marginTop:3 }}>
+              {generating ? 'Page is being built — download will be available when complete.' : 'Review your generated page below. Download when satisfied or go back to adjust.'}
+            </p>
+          </div>
+          <div style={{ display:'flex', gap:10 }}>
+            <button onClick={regenerate} disabled={generating} style={{ ...ghostBtn, opacity: generating ? 0.3 : 1, cursor: generating ? 'default' : 'pointer' }}>↩ Regenerate</button>
+            <button onClick={()=>setStep(0)} disabled={generating} style={{ ...ghostBtn, opacity: generating ? 0.3 : 1, cursor: generating ? 'default' : 'pointer' }}>✏️ Edit Brief</button>
+            <button onClick={downloadHTML} disabled={generating} style={{ ...solidBtn, opacity: generating ? 0.4 : 1, cursor: generating ? 'default' : 'pointer' }}>⬇ Download HTML</button>
+          </div>
+        </div>
+
+        <div style={{ background:'#1E2235', borderRadius:12, padding:'8px 16px', marginBottom:12, display:'flex', alignItems:'center', gap:8 }}>
+          <div style={{ display:'flex', gap:5 }}>
+            <div style={{ width:10, height:10, borderRadius:'50%', background:'#FF5F57' }} />
+            <div style={{ width:10, height:10, borderRadius:'50%', background:'#FEBC2E' }} />
+            <div style={{ width:10, height:10, borderRadius:'50%', background:'#28C840' }} />
+          </div>
+          <div style={{ flex:1, background:'#141728', borderRadius:5, padding:'4px 12px', fontSize:11, color:'#4A5070', fontFamily:'monospace' }}>
+            {brief.brandName.toLowerCase().replace(/\s+/g,'-') || 'landing'}-page.html
+          </div>
+        </div>
+
+        <div style={{ borderRadius:12, overflow:'hidden', border:`1px solid ${BORDER}`, boxShadow:'0 20px 60px rgba(0,0,0,0.5)' }}>
+          <iframe
+            ref={iframeRef}
+            srcDoc={generatedHTML}
+            style={{ width:'100%', height:'85vh', border:'none', display:'block', background:'#fff' }}
+            title="Page Preview"
+            sandbox="allow-scripts allow-same-origin"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  /* ── LAYOUT ── */
+  const canNext = [
+    () => brief.brandName.trim() && brief.corePromise.trim(),
+    () => selectedSections.length > 0,
+    () => true,
+    () => true,
+    () => true,
+  ];
+
+  return (
+    <div style={{ minHeight:'100vh', display:'flex', flexDirection:'column' }}>
+      {/* TOP BAR */}
+      <div style={{
+        background:BG2, borderBottom:`1px solid ${BORDER}`,
+        padding:'0 32px', height:56,
+        display:'flex', alignItems:'center', justifyContent:'space-between',
+        position:'sticky', top:0, zIndex:100,
+      }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{
+            width:30, height:30, borderRadius:8,
+            background:`linear-gradient(135deg, ${ACCENT}, ${ACCENT2})`,
+            display:'flex', alignItems:'center', justifyContent:'center',
+            fontSize:14, fontWeight:900, color:'#0C0E16',
+            fontFamily:'Syne, sans-serif',
+          }}>P</div>
+          <div>
+            <div style={{ fontFamily:'Syne, sans-serif', fontWeight:800, fontSize:14, color:'#E2E8F0', letterSpacing:'-0.01em', lineHeight:1 }}>Page Builder Studio</div>
+            <div style={{ fontSize:10, color:'#4A5070', letterSpacing:'0.06em', textTransform:'uppercase' }}>by Clarity & Clients</div>
+          </div>
+        </div>
+        {brief.brandName && (
+          <div style={{ fontSize:12, color:'#4A5070', fontWeight:600 }}>
+            Building for: <span style={{ color:ACCENT }}>{brief.brandName}</span>
+          </div>
+        )}
+      </div>
+
+      {/* MAIN */}
+      <div style={{ flex:1, maxWidth:step===4 ? '100%' : 860, margin:'0 auto', width:'100%', padding: step===4 ? '28px 28px 40px' : '36px 28px 60px' }}>
+        {/* STEPPER */}
+        {step < 4 && (
+          <div style={{ marginBottom:36 }}>
+            <StepBar current={step} />
+          </div>
+        )}
+
+        {/* CONTENT */}
+        <div style={{ background: step===4 ? 'transparent' : CARD, borderRadius:16, border: step===4 ? 'none' : `1px solid ${BORDER}`, padding: step===4 ? 0 : '28px 32px', boxShadow: step===4 ? 'none' : '0 8px 40px rgba(0,0,0,0.3)' }}>
+          {step===0 && renderStep0()}
+          {step===1 && renderStep1()}
+          {step===2 && renderStep2()}
+          {step===3 && renderStep3()}
+          {step===4 && renderStep4()}
+        </div>
+
+        {/* NAV BUTTONS */}
+        {step < 4 && (
+          <div style={{ display:'flex', justifyContent:'space-between', marginTop:24 }}>
+            <button
+              onClick={()=>setStep(s=>Math.max(0,s-1))}
+              disabled={step===0}
+              style={{ ...ghostBtn, opacity: step===0 ? 0.3 : 1, cursor: step===0 ? 'default' : 'pointer' }}
+            >
+              ← Back
+            </button>
+            <button
+              onClick={()=>{ if(step===3){ generatePage(); }else{ setStep(s=>s+1); } }}
+              disabled={!canNext[step]()}
+              style={{
+                ...solidBtn,
+                opacity: canNext[step]() ? 1 : 0.4,
+                cursor: canNext[step]() ? 'pointer' : 'default',
+              }}
+            >
+              {step===2 ? 'Review & Generate →' : step===3 ? '✨ Generate Page' : 'Continue →'}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── SHARED STYLES ── */
+const sh2 = { fontFamily:'Syne, sans-serif', fontWeight:800, fontSize:22, color:'#E2E8F0', marginBottom:6, letterSpacing:'-0.02em' };
+const sleadStyle = { fontSize:13, color:'#4A5070', marginBottom:28, lineHeight:1.65 };
+const grid2 = { display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, '@media(max-width:600px)':{gridTemplateColumns:'1fr'} };
+const summaryRow = { display:'flex', justifyContent:'space-between', alignItems:'center', padding:'7px 0', borderBottom:`1px solid ${BORDER}`, fontSize:13 };
+const summaryKey = { color:'#4A5070', fontWeight:600, fontSize:12 };
+const summaryVal = { color:'#E2E8F0', fontWeight:600, fontSize:12, textAlign:'right' };
+const ghostBtn = {
+  background:'transparent', border:`1.5px solid ${BORDER}`, color:'#8A93B8',
+  fontFamily:'Syne, sans-serif', fontWeight:700, fontSize:13, letterSpacing:'0.04em',
+  padding:'10px 20px', borderRadius:8, cursor:'pointer', transition:'all 0.2s',
+};
+const solidBtn = {
+  background:ACCENT, color:'#0C0E16',
+  fontFamily:'Syne, sans-serif', fontWeight:800, fontSize:13, letterSpacing:'0.04em',
+  padding:'10px 24px', borderRadius:8, border:'none', cursor:'pointer',
+  boxShadow:`0 4px 18px rgba(110,231,183,0.3)`, transition:'all 0.2s',
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
